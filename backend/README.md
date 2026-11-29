@@ -49,6 +49,7 @@ The system consists of the following entities: `admin`, `student`, `topic`, `exa
    mysql -u root -p < database/exam_duration_migration.sql
    mysql -u root -p < database/exam_question_order_migration.sql
    mysql -u root -p < database/exam_candidate_details_migration.sql
+   mysql -u root -p < database/exam_shuffle_migration.sql
    ```
 
 3. **Environment Variables:**
