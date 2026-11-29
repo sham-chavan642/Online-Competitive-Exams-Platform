@@ -296,4 +296,29 @@ describe('Exam security features', () => {
     );
     expect(JSON.parse(storedAttempts[0].question_order)).toEqual(startedQuestionIds);
   });
+
+  it('keeps a randomized option sequence stable for each attempt', async () => {
+    const startResponse = await request(app)
+      .post('/api/student/exams/4/start')
+      .set('Authorization', `Bearer ${secondStudentToken}`)
+      .send({ candidate_name: 'Candidate Five', candidate_prn: 'PRN-5005' });
+
+    expect(startResponse.statusCode).toBe(201);
+    const attemptId = startResponse.body.data.attempt_id;
+    const startedOptions = startResponse.body.data.exam.questions.map((question) => ({
+      question_id: question.question_id,
+      option_ids: question.options.map((option) => option.option_id),
+    }));
+
+    const attemptResponse = await request(app)
+      .get(`/api/student/attempts/${attemptId}`)
+      .set('Authorization', `Bearer ${secondStudentToken}`);
+    expect(attemptResponse.statusCode).toBe(200);
+    const refreshedOptions = attemptResponse.body.data.exam.questions.map((question) => ({
+      question_id: question.question_id,
+      option_ids: question.options.map((option) => option.option_id),
+    }));
+
+    expect(refreshedOptions).toEqual(startedOptions);
+  });
 });

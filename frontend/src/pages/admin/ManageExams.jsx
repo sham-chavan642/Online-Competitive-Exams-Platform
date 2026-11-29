@@ -52,6 +52,8 @@ const ManageExams = () => {
     duration: 60,
     total_marks: 100,
     require_candidate_details: true,
+    shuffle_questions: true,
+    shuffle_options: true,
     ...getDefaultTimes(),
   };
 
@@ -102,6 +104,8 @@ const ManageExams = () => {
         duration: Number(exam.duration || 60),
         total_marks: Number(exam.total_marks || 100),
         require_candidate_details: exam.require_candidate_details !== false && exam.require_candidate_details !== 0,
+        shuffle_questions: exam.shuffle_questions !== false && exam.shuffle_questions !== 0,
+        shuffle_options: exam.shuffle_options !== false && exam.shuffle_options !== 0,
         start_time: formatForInput(exam.start_time) || getDefaultTimes().start_time,
         end_time: formatForInput(exam.end_time) || getDefaultTimes().end_time,
       });
@@ -137,6 +141,8 @@ const ManageExams = () => {
       duration: parseInt(formData.duration, 10),
       total_marks: parseInt(formData.total_marks, 10),
       require_candidate_details: formData.require_candidate_details,
+      shuffle_questions: formData.shuffle_questions,
+      shuffle_options: formData.shuffle_options,
       start_time: new Date(formData.start_time).toISOString(),
       end_time: new Date(formData.end_time).toISOString(),
     };
@@ -514,6 +520,22 @@ const ManageExams = () => {
               onChange={(event) => setFormData({ ...formData, require_candidate_details: event.target.checked })}
             />
             <span>Require candidate Name and PRN before this exam starts</span>
+          </label>
+          <label className="flex items-start gap-2" style={{ marginTop: '0.75rem', color: 'var(--text-secondary)' }}>
+            <input
+              type="checkbox"
+              checked={formData.shuffle_questions}
+              onChange={(event) => setFormData({ ...formData, shuffle_questions: event.target.checked })}
+            />
+            <span>Randomize question order for each attempt</span>
+          </label>
+          <label className="flex items-start gap-2" style={{ marginTop: '0.75rem', color: 'var(--text-secondary)' }}>
+            <input
+              type="checkbox"
+              checked={formData.shuffle_options}
+              onChange={(event) => setFormData({ ...formData, shuffle_options: event.target.checked })}
+            />
+            <span>Randomize answer option order for each attempt</span>
           </label>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
