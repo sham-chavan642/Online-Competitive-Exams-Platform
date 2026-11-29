@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS exam (
     start_time DATETIME NOT NULL,
     end_time DATETIME NOT NULL,
     require_candidate_details BOOLEAN NOT NULL DEFAULT TRUE,
+    shuffle_questions BOOLEAN NOT NULL DEFAULT TRUE,
+    shuffle_options BOOLEAN NOT NULL DEFAULT TRUE,
     FOREIGN KEY (admin_id) REFERENCES admin(admin_id) ON DELETE CASCADE,
     FOREIGN KEY (topic_id) REFERENCES topic(topic_id) ON DELETE CASCADE
 );
@@ -65,6 +67,7 @@ CREATE TABLE IF NOT EXISTS attempt (
     score INT DEFAULT NULL,
     auto_submitted BOOLEAN NOT NULL DEFAULT FALSE,
     question_order TEXT NULL,
+    option_order TEXT NULL,
     candidate_name VARCHAR(255) NULL,
     candidate_prn VARCHAR(100) NULL,
     UNIQUE (student_id, exam_id),
