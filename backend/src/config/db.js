@@ -71,7 +71,9 @@ if (!pool) {
             total_marks INTEGER NOT NULL,
             start_time TEXT NOT NULL,
             end_time TEXT NOT NULL,
-            require_candidate_details INTEGER NOT NULL DEFAULT 1
+            require_candidate_details INTEGER NOT NULL DEFAULT 1,
+            shuffle_questions INTEGER NOT NULL DEFAULT 1,
+            shuffle_options INTEGER NOT NULL DEFAULT 1
         );
         CREATE TABLE IF NOT EXISTS question (
             question_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -96,6 +98,7 @@ if (!pool) {
             score INTEGER DEFAULT NULL,
             auto_submitted INTEGER NOT NULL DEFAULT 0,
             question_order TEXT,
+            option_order TEXT,
             candidate_name TEXT,
             candidate_prn TEXT,
             UNIQUE (student_id, exam_id)

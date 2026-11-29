@@ -103,9 +103,42 @@ exports.getAttemptById = async (req, res, next) => {
             throw new Error(`Stored question order references an unknown question for attempt ${attemptId}`);
         }
 
+        let storedOptionOrder = attempt.option_order;
+        if (typeof storedOptionOrder === 'string') {
+            try {
+                storedOptionOrder = JSON.parse(storedOptionOrder);
+            } catch (error) {
+                storedOptionOrder = null;
+            }
+        }
+        const shouldGenerateOptionOrder = !storedOptionOrder || typeof storedOptionOrder !== 'object';
+        const generatedOptionOrder = {};
+
         for (let q of questions) {
             const [options] = await pool.query('SELECT option_id, question_id, option_text FROM question_option WHERE question_id = ?', [q.question_id]);
-            q.options = options;
+            const orderedIds = shouldGenerateOptionOrder ? null : storedOptionOrder[String(q.question_id)];
+            if (Array.isArray(orderedIds) && orderedIds.length === options.length) {
+                const optionsById = new Map(options.map((option) => [String(option.option_id), option]));
+                q.options = orderedIds.map((optionId) => optionsById.get(String(optionId))).filter(Boolean);
+                if (q.options.length !== options.length) {
+                    q.options = options;
+                }
+            } else if (exam.shuffle_options !== false && exam.shuffle_options !== 0) {
+                q.options = [...options];
+                for (let index = q.options.length - 1; index > 0; index -= 1) {
+                    const swapIndex = randomInt(index + 1);
+                    [q.options[index], q.options[swapIndex]] = [q.options[swapIndex], q.options[index]];
+                }
+            } else {
+                q.options = options;
+            }
+            generatedOptionOrder[q.question_id] = q.options.map((option) => option.option_id);
+        }
+        if (shouldGenerateOptionOrder) {
+            await pool.query(
+                'UPDATE attempt SET option_order = ? WHERE attempt_id = ? AND option_order IS NULL',
+                [JSON.stringify(generatedOptionOrder), attemptId]
+            );
         }
         exam.questions = questions;
 

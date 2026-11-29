@@ -1,13 +1,13 @@
 const pool = require('../config/db');
 const { randomInt } = require('crypto');
 
-const shuffleQuestions = (questions) => {
-    const shuffledQuestions = [...questions];
-    for (let index = shuffledQuestions.length - 1; index > 0; index -= 1) {
+const shuffleItems = (items) => {
+    const shuffledItems = [...items];
+    for (let index = shuffledItems.length - 1; index > 0; index -= 1) {
         const swapIndex = randomInt(index + 1);
-        [shuffledQuestions[index], shuffledQuestions[swapIndex]] = [shuffledQuestions[swapIndex], shuffledQuestions[index]];
+        [shuffledItems[index], shuffledItems[swapIndex]] = [shuffledItems[swapIndex], shuffledItems[index]];
     }
-    return shuffledQuestions;
+    return shuffledItems;
 };
 
 exports.getAvailableExams = async (req, res, next) => {
@@ -73,28 +73,33 @@ exports.startExam = async (req, res, next) => {
         }
 
         const [questions] = await pool.query('SELECT * FROM question WHERE exam_id = ?', [examId]);
-        const shuffledQuestions = shuffleQuestions(questions);
+        const shuffleQuestions = exam.shuffle_questions !== false && exam.shuffle_questions !== 0;
+        const shuffleOptions = exam.shuffle_options !== false && exam.shuffle_options !== 0;
+        const attemptQuestions = shuffleQuestions ? shuffleItems(questions) : [...questions];
+        const optionOrder = {};
 
-        for (let q of shuffledQuestions) {
+        for (let q of attemptQuestions) {
             const [options] = await pool.query('SELECT option_id, question_id, option_text FROM question_option WHERE question_id = ?', [q.question_id]);
-            q.options = options;
+            q.options = shuffleOptions ? shuffleItems(options) : [...options];
+            optionOrder[q.question_id] = q.options.map((option) => option.option_id);
         }
 
         // Store the question order so a refresh or recovery keeps the same sequence.
         const [result] = await pool.query(
-            'INSERT INTO attempt (student_id, exam_id, status, started_at, question_order, candidate_name, candidate_prn) VALUES (?, ?, ?, NOW(), ?, ?, ?)',
+            'INSERT INTO attempt (student_id, exam_id, status, started_at, question_order, option_order, candidate_name, candidate_prn) VALUES (?, ?, ?, NOW(), ?, ?, ?, ?)',
             [
                 studentId,
                 examId,
                 'IN_PROGRESS',
-                JSON.stringify(shuffledQuestions.map((question) => question.question_id)),
+                JSON.stringify(attemptQuestions.map((question) => question.question_id)),
+                JSON.stringify(optionOrder),
                 candidateName || null,
                 candidatePrn || null
             ]
         );
 
         const attemptId = result.insertId;
-        exam.questions = shuffledQuestions;
+        exam.questions = attemptQuestions;
 
         res.status(201).json({
             success: true,

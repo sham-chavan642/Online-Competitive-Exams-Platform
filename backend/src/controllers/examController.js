@@ -15,6 +15,8 @@ exports.createExam = async (req, res, next) => {
     try {
         const { topic_id, exam_name, description, duration, total_marks, start_time, end_time } = req.body;
         const requireCandidateDetails = req.body.require_candidate_details ?? true;
+        const shuffleQuestions = req.body.shuffle_questions ?? true;
+        const shuffleOptions = req.body.shuffle_options ?? true;
         const admin_id = req.user.id;
 
         if (!topic_id || !exam_name || !duration || !total_marks || !start_time || !end_time) {
@@ -26,6 +28,9 @@ exports.createExam = async (req, res, next) => {
         if (typeof requireCandidateDetails !== 'boolean') {
             return res.status(400).json({ success: false, message: 'require_candidate_details must be a boolean' });
         }
+        if (typeof shuffleQuestions !== 'boolean' || typeof shuffleOptions !== 'boolean') {
+            return res.status(400).json({ success: false, message: 'Shuffle settings must be boolean values' });
+        }
 
         const mysqlStartTime = toMySqlDateTime(start_time);
         const mysqlEndTime = toMySqlDateTime(end_time);
@@ -35,8 +40,8 @@ exports.createExam = async (req, res, next) => {
         }
 
         const [result] = await pool.query(
-            'INSERT INTO exam (admin_id, topic_id, exam_name, description, duration, total_marks, start_time, end_time, require_candidate_details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [admin_id, topic_id, exam_name, description || null, duration, total_marks, mysqlStartTime, mysqlEndTime, requireCandidateDetails ? 1 : 0]
+            'INSERT INTO exam (admin_id, topic_id, exam_name, description, duration, total_marks, start_time, end_time, require_candidate_details, shuffle_questions, shuffle_options) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [admin_id, topic_id, exam_name, description || null, duration, total_marks, mysqlStartTime, mysqlEndTime, requireCandidateDetails ? 1 : 0, shuffleQuestions ? 1 : 0, shuffleOptions ? 1 : 0]
         );
 
         console.info('[Exam created]', {
@@ -129,12 +134,20 @@ exports.updateExam = async (req, res, next) => {
         const { id } = req.params;
         const { topic_id, exam_name, description, duration, total_marks, start_time, end_time } = req.body;
         const requireCandidateDetails = req.body.require_candidate_details;
+        const shuffleQuestions = req.body.shuffle_questions;
+        const shuffleOptions = req.body.shuffle_options;
 
         if (!Number.isInteger(Number(duration)) || Number(duration) < 60) {
             return res.status(400).json({ success: false, message: 'Exam duration must be at least 60 minutes' });
         }
         if (requireCandidateDetails !== undefined && typeof requireCandidateDetails !== 'boolean') {
             return res.status(400).json({ success: false, message: 'require_candidate_details must be a boolean' });
+        }
+        if (shuffleQuestions !== undefined && typeof shuffleQuestions !== 'boolean') {
+            return res.status(400).json({ success: false, message: 'shuffle_questions must be a boolean' });
+        }
+        if (shuffleOptions !== undefined && typeof shuffleOptions !== 'boolean') {
+            return res.status(400).json({ success: false, message: 'shuffle_options must be a boolean' });
         }
 
         const mysqlStartTime = toMySqlDateTime(start_time);
@@ -145,8 +158,8 @@ exports.updateExam = async (req, res, next) => {
         }
 
         const [result] = await pool.query(
-            'UPDATE exam SET topic_id = ?, exam_name = ?, description = ?, duration = ?, total_marks = ?, start_time = ?, end_time = ?, require_candidate_details = COALESCE(?, require_candidate_details) WHERE exam_id = ?',
-            [topic_id, exam_name, description, duration, total_marks, mysqlStartTime, mysqlEndTime, requireCandidateDetails === undefined ? null : (requireCandidateDetails ? 1 : 0), id]
+            'UPDATE exam SET topic_id = ?, exam_name = ?, description = ?, duration = ?, total_marks = ?, start_time = ?, end_time = ?, require_candidate_details = COALESCE(?, require_candidate_details), shuffle_questions = COALESCE(?, shuffle_questions), shuffle_options = COALESCE(?, shuffle_options) WHERE exam_id = ?',
+            [topic_id, exam_name, description, duration, total_marks, mysqlStartTime, mysqlEndTime, requireCandidateDetails === undefined ? null : (requireCandidateDetails ? 1 : 0), shuffleQuestions === undefined ? null : (shuffleQuestions ? 1 : 0), shuffleOptions === undefined ? null : (shuffleOptions ? 1 : 0), id]
         );
 
         if (result.affectedRows === 0) {
