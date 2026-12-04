@@ -9,6 +9,7 @@ import ExamCard from '../../components/ExamCard';
 import EmptyState from '../../components/EmptyState';
 import Loading from '../../components/Loading';
 import ErrorMessage from '../../components/ErrorMessage';
+import './StudentDashboard.css';
 import {
   FileText,
   CheckCircle2,
@@ -52,68 +53,30 @@ const StudentDashboard = () => {
 
   return (
     <AppLayout title="Student Dashboard">
-      {/* Welcome Banner */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '2rem 2.25rem',
-          color: '#FFFFFF',
-          marginBottom: '2rem',
-          boxShadow: 'var(--shadow-md)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1.5rem',
-        }}
-      >
-        <div style={{ maxWidth: '600px' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.375rem',
-              padding: '0.2rem 0.625rem',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'rgba(255, 255, 255, 0.15)',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              marginBottom: '0.75rem',
-            }}
-          >
-            <Sparkles size={14} />
-            <span>Candidate Examination Portal</span>
-          </div>
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+      <div className="student-dashboard">
+        <section className="dashboard-welcome">
+          <div className="dashboard-welcome-copy">
+            <div className="dashboard-eyebrow">
+              <Sparkles size={14} />
+              <span>Candidate Examination Portal</span>
+            </div>
+            <h2 className="dashboard-welcome-title">
             Welcome back, {user?.name || 'Candidate'}!
-          </h2>
-          <p style={{ color: 'rgba(255, 255, 255, 0.85)', marginTop: '0.375rem', fontSize: '0.9375rem', lineHeight: 1.5 }}>
-            You have <strong style={{ color: '#FFFFFF' }}>{examsList.length} active exams</strong> ready for evaluation. Test your knowledge, monitor real-time rankings, and review scorecards.
-          </p>
-        </div>
+            </h2>
+            <p className="dashboard-welcome-description">
+              You have <strong>{examsList.length} active exams</strong> ready for evaluation. Test your knowledge, monitor real-time rankings, and review scorecards.
+            </p>
+          </div>
 
-        <div className="flex gap-3">
-          <button
-            className="btn"
-            style={{
-              backgroundColor: '#FFFFFF',
-              color: 'var(--primary-color)',
-              fontWeight: 700,
-              boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            }}
-            onClick={() => navigate('/student/exams')}
-          >
+          <button className="btn dashboard-explore-button" onClick={() => navigate('/student/exams')}>
             <span>Explore Exams</span>
             <ArrowRight size={16} />
           </button>
-        </div>
-      </div>
+        </section>
 
-      <ErrorMessage message={error} />
+        <ErrorMessage message={error} />
 
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-4 gap-4 mb-8 dashboard-stats">
         <StatCard
           title="Available Exams"
           value={examsLoading || examsError ? '—' : examsList.length}
@@ -153,11 +116,9 @@ const StudentDashboard = () => {
         />
       </div>
 
-      {/* Main Content Sections: Available Exams & Recent Activity */}
-      <div className="grid grid-cols-1 gap-8 mb-8">
-        {/* Available Exams Section */}
-        <div>
-          <div className="flex justify-between items-center mb-4">
+        <div className="grid grid-cols-1 gap-8 mb-8 dashboard-content">
+          <section className="dashboard-section">
+            <div className="flex justify-between items-center mb-4 dashboard-section-header">
             <div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Recommended Exams</h3>
               <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
@@ -178,7 +139,7 @@ const StudentDashboard = () => {
           {loading && examsList.length === 0 ? (
             <Loading text="Loading available examinations..." />
           ) : examsList.length > 0 ? (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-4 dashboard-exam-grid">
               {examsList.slice(0, 3).map((exam) => (
                 <ExamCard
                   key={exam.exam_id || exam.id}
@@ -201,11 +162,10 @@ const StudentDashboard = () => {
               onAction={() => navigate('/student/results')}
             />
           )}
-        </div>
+          </section>
 
-        {/* Recent Results Section */}
-        <div>
-          <div className="flex justify-between items-center mb-4">
+          <section className="dashboard-section">
+            <div className="flex justify-between items-center mb-4 dashboard-section-header">
             <div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Recent Examination Results</h3>
               <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
@@ -294,6 +254,7 @@ const StudentDashboard = () => {
               onAction={() => navigate('/student/exams')}
             />
           )}
+          </section>
         </div>
       </div>
     </AppLayout>
