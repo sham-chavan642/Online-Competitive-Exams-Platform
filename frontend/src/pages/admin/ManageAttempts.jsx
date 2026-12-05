@@ -176,7 +176,7 @@ const ManageAttempts = () => {
         </div>
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} onRetry={() => fetchAttempts()} />
 
       {/* Metrics Row */}
       <div
