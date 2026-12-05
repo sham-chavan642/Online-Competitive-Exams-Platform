@@ -32,6 +32,8 @@ const ManageQuestions = () => {
 
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
+  const [examsLoadError, setExamsLoadError] = useState(null);
+  const [questionsLoadError, setQuestionsLoadError] = useState(null);
   const [error, setError] = useState(null);
 
   // Modal create/edit state
@@ -82,6 +84,7 @@ const ManageQuestions = () => {
   const fetchExams = async () => {
     try {
       setLoadingExams(true);
+      setExamsLoadError(null);
       const res = await adminApi.getExams();
       const list = Array.isArray(res) ? res : (res?.data || []);
       setExams(list);
@@ -90,7 +93,7 @@ const ManageQuestions = () => {
         setSelectedExamId(String(list[0].exam_id || list[0].id));
       }
     } catch (err) {
-      setError('Failed to fetch examinations.');
+      setExamsLoadError('Failed to fetch examinations.');
     } finally {
       setLoadingExams(false);
     }
@@ -99,12 +102,12 @@ const ManageQuestions = () => {
   const fetchQuestions = async (examId) => {
     try {
       setLoadingQuestions(true);
-      setError(null);
+      setQuestionsLoadError(null);
       const res = await questionApi.getExamQuestions(examId);
       const list = Array.isArray(res) ? res : (res?.data || []);
       setQuestions(list);
     } catch (err) {
-      setError('Failed to fetch questions for this examination.');
+      setQuestionsLoadError('Failed to fetch questions for this examination.');
     } finally {
       setLoadingQuestions(false);
     }
@@ -366,7 +369,10 @@ const ManageQuestions = () => {
         )}
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage
+        message={error || examsLoadError || questionsLoadError}
+        onRetry={examsLoadError ? fetchExams : questionsLoadError ? () => fetchQuestions(selectedExamId) : undefined}
+      />
 
       {/* Exam Selector and Summary Bar */}
       <div className="card" style={{ padding: '1.25rem 1.5rem', marginBottom: '1.5rem' }}>
@@ -549,7 +555,15 @@ const ManageQuestions = () => {
       )}
 
       {/* Questions List */}
-      {!selectedExamId ? (
+      {!selectedExamId && examsLoadError ? (
+        <EmptyState
+          icon={GraduationCap}
+          title="Examinations couldn't be loaded"
+          description="Check your connection and try loading the exam list again."
+          actionText="Try again"
+          onAction={fetchExams}
+        />
+      ) : !selectedExamId ? (
         <EmptyState
           icon={GraduationCap}
           title="Select an Examination"
@@ -557,6 +571,14 @@ const ManageQuestions = () => {
         />
       ) : loadingQuestions ? (
         <Loading text="Loading examination questions..." />
+      ) : questionsLoadError ? (
+        <EmptyState
+          icon={FileQuestion}
+          title="Questions couldn't be loaded"
+          description="Check your connection and try loading this question repository again."
+          actionText="Try again"
+          onAction={() => fetchQuestions(selectedExamId)}
+        />
       ) : questions.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {questions.map((q, qIndex) => {
