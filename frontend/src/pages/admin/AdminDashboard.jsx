@@ -22,19 +22,28 @@ const AdminDashboard = () => {
   const [recentResults, setRecentResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
         setLoading(true);
-        const [dashRes, examsRes, resultsRes] = await Promise.all([
-          adminApi.getDashboard().catch(() => null),
-          adminApi.getExams().catch(() => null),
-          adminApi.getResults().catch(() => null),
+        setError(null);
+        const [dashboardResult, examsResult, resultsResult] = await Promise.allSettled([
+          adminApi.getDashboard(),
+          adminApi.getExams(),
+          adminApi.getResults(),
         ]);
 
-        const stats = dashRes?.data || dashRes || {};
+        const dashRes = dashboardResult.status === 'fulfilled' ? dashboardResult.value : null;
+        const examsRes = examsResult.status === 'fulfilled' ? examsResult.value : null;
+        const resultsRes = resultsResult.status === 'fulfilled' ? resultsResult.value : null;
+        if ([dashboardResult, examsResult, resultsResult].some((result) => result.status === 'rejected')) {
+          setError('Some dashboard information could not be loaded. Check your connection and retry.');
+        }
+
+        const stats = dashRes?.data || dashRes || null;
         setDashboardData(stats);
 
         const examsList = Array.isArray(examsRes) ? examsRes : (examsRes?.data || []);
@@ -49,14 +58,14 @@ const AdminDashboard = () => {
       }
     };
     fetchDashboard();
-  }, []);
+  }, [retryCount]);
 
-  const totalStudents = dashboardData?.total_students ?? dashboardData?.totalStudents ?? 0;
-  const totalExams = dashboardData?.total_exams ?? dashboardData?.totalExams ?? 0;
-  const totalTopics = dashboardData?.total_topics ?? dashboardData?.totalTopics ?? 0;
-  const totalQuestions = dashboardData?.total_questions ?? dashboardData?.totalQuestions ?? 0;
-  const totalAttempts = dashboardData?.total_attempts ?? dashboardData?.totalAttempts ?? 0;
-  const completedAttempts = dashboardData?.completed_attempts ?? dashboardData?.completedAttempts ?? 0;
+  const totalStudents = dashboardData ? dashboardData.total_students ?? dashboardData.totalStudents ?? 0 : '—';
+  const totalExams = dashboardData ? dashboardData.total_exams ?? dashboardData.totalExams ?? 0 : '—';
+  const totalTopics = dashboardData ? dashboardData.total_topics ?? dashboardData.totalTopics ?? 0 : '—';
+  const totalQuestions = dashboardData ? dashboardData.total_questions ?? dashboardData.totalQuestions ?? 0 : '—';
+  const totalAttempts = dashboardData ? dashboardData.total_attempts ?? dashboardData.totalAttempts ?? 0 : '—';
+  const completedAttempts = dashboardData ? dashboardData.completed_attempts ?? dashboardData.completedAttempts ?? 0 : '—';
 
   return (
     <AppLayout
@@ -73,7 +82,7 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} onRetry={() => setRetryCount((count) => count + 1)} />
 
       {loading ? (
         <Loading text="Loading administration metrics..." />
