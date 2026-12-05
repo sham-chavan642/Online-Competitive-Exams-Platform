@@ -102,7 +102,7 @@ const ExamDetails = () => {
         {loading && !exam ? (
           <Loading text="Loading exam specifications..." />
         ) : exam ? (
-          <div className="card" style={{ padding: '2.5rem 2rem' }}>
+          <div className="card exam-details-card" style={{ padding: '2.5rem 2rem' }}>
             {/* Header info */}
             <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1.75rem', marginBottom: '1.75rem' }}>
               <div className="flex justify-between items-center mb-3">
@@ -126,9 +126,9 @@ const ExamDetails = () => {
 
             {/* Key Test Specs Bar */}
             <div
+              className="exam-specs-grid"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
                 gap: '1rem',
                 padding: '1.25rem',
                 backgroundColor: 'var(--surface-muted)',
@@ -285,7 +285,7 @@ const ExamDetails = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end items-center gap-3">
+            <div className="flex justify-end items-center gap-3 exam-details-actions">
               <button
                 type="button"
                 className="btn btn-outline"
