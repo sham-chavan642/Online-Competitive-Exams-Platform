@@ -27,7 +27,9 @@ const ManageStudents = () => {
 
   // Selected student for detailed profile modal
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [loadingStudentDetail, setLoadingStudentDetail] = useState(false);
+  const [detailError, setDetailError] = useState(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   useEffect(() => {
@@ -49,13 +51,15 @@ const ManageStudents = () => {
 
   const handleViewStudent = async (studentId) => {
     try {
+      setSelectedStudentId(studentId);
+      setDetailError(null);
       setLoadingStudentDetail(true);
       setIsDetailModalOpen(true);
       const res = await adminApi.getStudentById(studentId);
       const data = res?.data || res;
       setSelectedStudent(data);
     } catch (err) {
-      setError('Failed to load candidate profile details.');
+      setDetailError('Failed to load candidate profile details.');
     } finally {
       setLoadingStudentDetail(false);
     }
@@ -242,11 +246,23 @@ const ManageStudents = () => {
         onClose={() => {
           setIsDetailModalOpen(false);
           setSelectedStudent(null);
+          setSelectedStudentId(null);
+          setDetailError(null);
         }}
         size="lg"
       >
         {loadingStudentDetail ? (
           <Loading text="Loading candidate history..." />
+        ) : detailError ? (
+          <div>
+            <ErrorMessage message={detailError} />
+            <button
+              className="btn btn-primary"
+              onClick={() => handleViewStudent(selectedStudentId)}
+            >
+              Try again
+            </button>
+          </div>
         ) : selectedStudent ? (
           <div>
             {/* Header info */}
