@@ -27,12 +27,13 @@ const ExamDetails = () => {
   const [cameraConsent, setCameraConsent] = useState(false);
   const [candidateName, setCandidateName] = useState('');
   const [candidatePrn, setCandidatePrn] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (id) {
-      getExamById(id);
+      getExamById(id).catch(() => {});
     }
-  }, [id, getExamById]);
+  }, [id, getExamById, retryCount]);
 
   const handleStartExam = async () => {
     let stream;
@@ -317,7 +318,14 @@ const ExamDetails = () => {
           </div>
         ) : (
           <div className="card text-center" style={{ padding: '3rem' }}>
-            <p>Exam details could not be retrieved.</p>
+            <p style={{ marginBottom: '1rem' }}>
+              {displayError ? 'Exam details could not be loaded. Check your connection and try again.' : 'Exam details could not be found.'}
+            </p>
+            {displayError && (
+              <button className="btn btn-primary" onClick={() => setRetryCount((count) => count + 1)}>
+                Try again
+              </button>
+            )}
           </div>
         )}
       </div>
