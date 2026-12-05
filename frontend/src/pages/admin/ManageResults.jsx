@@ -80,7 +80,7 @@ const ManageResults = () => {
         </div>
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} onRetry={fetchResults} />
 
       {/* Metrics Row */}
       <div

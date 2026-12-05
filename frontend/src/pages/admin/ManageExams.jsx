@@ -25,6 +25,7 @@ const ManageExams = () => {
   const [exams, setExams] = useState([]);
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [error, setError] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -73,6 +74,7 @@ const ManageExams = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [examsRes, topicsRes] = await Promise.all([
         adminApi.getExams(),
         adminApi.getTopics(),
@@ -82,7 +84,7 @@ const ManageExams = () => {
       setExams(examsList);
       setTopics(topicsList);
     } catch (err) {
-      setError('Failed to fetch examination data.');
+      setLoadError('Failed to fetch examination data.');
     } finally {
       setLoading(false);
     }
@@ -245,13 +247,13 @@ const ManageExams = () => {
       >
         <StatCard
           title="Total Exams"
-          value={exams.length}
+          value={loadError ? '—' : exams.length}
           icon={GraduationCap}
           variant="primary"
         />
         <StatCard
           title="Configured Topics"
-          value={topics.length}
+          value={loadError ? '—' : topics.length}
           icon={Award}
           variant="default"
         />
@@ -311,6 +313,14 @@ const ManageExams = () => {
       {/* Examinations Table */}
       {loading ? (
         <Loading text="Loading examinations..." />
+      ) : loadError ? (
+        <EmptyState
+          icon={GraduationCap}
+          title="Examinations couldn't be loaded"
+          description="Check your connection and try loading the exam list again."
+          actionText="Try again"
+          onAction={fetchData}
+        />
       ) : filteredExams.length > 0 ? (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="table-container">

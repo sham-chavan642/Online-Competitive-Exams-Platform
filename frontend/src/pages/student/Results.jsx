@@ -25,10 +25,11 @@ const Results = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    getMyResults();
-  }, [getMyResults]);
+    getMyResults().catch(() => {});
+  }, [getMyResults, retryCount]);
 
   const rawList = useMemo(() => {
     if (!myResults) return [];
@@ -92,19 +93,19 @@ const Results = () => {
       >
         <StatCard
           title="Exams Completed"
-          value={summary.total}
+          value={error ? '—' : summary.total}
           icon={FileCheck}
           variant="default"
         />
         <StatCard
           title="Passed Examinations"
-          value={summary.passed}
+          value={error ? '—' : summary.passed}
           icon={CheckCircle2}
           variant="success"
         />
         <StatCard
           title="Average Percentage"
-          value={`${summary.avgPercentage}%`}
+          value={error ? '—' : `${summary.avgPercentage}%`}
           icon={TrendingUp}
           variant="primary"
         />
@@ -159,7 +160,15 @@ const Results = () => {
       </div>
 
       {/* Main Results Table or Empty State */}
-      {loading && !rawList.length ? (
+      {error ? (
+        <EmptyState
+          icon={FileCheck}
+          title="Results couldn't be loaded"
+          description="Your results are still safe. Check your connection and try again."
+          actionText="Try again"
+          onAction={() => setRetryCount((count) => count + 1)}
+        />
+      ) : loading && !rawList.length ? (
         <Loading text="Loading your scorecards..." />
       ) : filteredResults.length > 0 ? (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

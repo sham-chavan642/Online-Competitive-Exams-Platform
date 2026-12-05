@@ -13,11 +13,12 @@ const AvailableExams = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('ALL');
   const [sortBy, setSortBy] = useState('DEFAULT');
+  const [retryCount, setRetryCount] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
-    getAvailableExams();
-  }, [getAvailableExams]);
+    getAvailableExams().catch(() => {});
+  }, [getAvailableExams, retryCount]);
 
   const examsList = availableExams || [];
 
@@ -136,7 +137,15 @@ const AvailableExams = () => {
       </div>
 
       {/* Exam Grid */}
-      {loading && examsList.length === 0 ? (
+      {error ? (
+        <EmptyState
+          icon={FileText}
+          title="Exams couldn't be loaded"
+          description="Check your connection and try again."
+          actionText="Try again"
+          onAction={() => setRetryCount((count) => count + 1)}
+        />
+      ) : loading && examsList.length === 0 ? (
         <Loading text="Loading available examinations..." />
       ) : filteredExams.length > 0 ? (
         <div className="grid grid-cols-3 gap-6">
