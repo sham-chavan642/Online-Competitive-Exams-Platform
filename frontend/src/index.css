@@ -734,6 +734,10 @@ textarea.form-control {
 .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
+.exam-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 /* Filter & Search Bar */
 .filter-bar {
   display: flex;
@@ -1112,6 +1116,18 @@ textarea.form-control {
 
   .page-content {
     padding: 1.25rem 1rem;
+  }
+
+  .exam-details-card {
+    padding: 1.5rem 1rem !important;
+  }
+
+  .exam-specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exam-details-actions {
+    flex-wrap: wrap;
   }
 
   .exam-taking-header {
