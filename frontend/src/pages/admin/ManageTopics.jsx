@@ -21,6 +21,7 @@ const ManageTopics = () => {
   const [topics, setTopics] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [error, setError] = useState(null);
 
   // Create / Edit modal state
@@ -41,11 +42,12 @@ const ManageTopics = () => {
   const fetchTopics = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await adminApi.getTopics();
       const list = Array.isArray(res) ? res : (res?.data || []);
       setTopics(list);
     } catch (err) {
-      setError('Failed to fetch subject topics.');
+      setLoadError('Failed to fetch subject topics.');
     } finally {
       setLoading(false);
     }
@@ -150,7 +152,7 @@ const ManageTopics = () => {
         </button>
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error || loadError} onRetry={loadError ? fetchTopics : undefined} />
 
       {/* Metric Cards */}
       <div
@@ -163,7 +165,7 @@ const ManageTopics = () => {
       >
         <StatCard
           title="Total Subject Topics"
-          value={topics.length}
+          value={loadError ? '—' : topics.length}
           icon={Layers}
           variant="primary"
         />
@@ -202,6 +204,14 @@ const ManageTopics = () => {
       {/* Topic Grid or Empty State */}
       {loading ? (
         <Loading text="Loading subject topics..." />
+      ) : loadError ? (
+        <EmptyState
+          icon={Layers}
+          title="Topics couldn't be loaded"
+          description="Check your connection and try loading the topic list again."
+          actionText="Try again"
+          onAction={fetchTopics}
+        />
       ) : filteredTopics.length > 0 ? (
         <div
           style={{
