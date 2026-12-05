@@ -14,12 +14,13 @@ const Ranking = () => {
   const { user } = useAuth();
   const { getRankingByExam, rankings, loading, error } = useRanking();
   const [searchQuery, setSearchQuery] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (examId) {
-      getRankingByExam(examId);
+      getRankingByExam(examId).catch(() => {});
     }
-  }, [examId, getRankingByExam]);
+  }, [examId, getRankingByExam, retryCount]);
 
   // Ranking data might be an array or inside { ranking: [...] } or { data: [...] }
   const rawList = useMemo(() => {
@@ -90,7 +91,15 @@ const Ranking = () => {
 
       <ErrorMessage message={error} />
 
-      {loading && !rankedData.length ? (
+      {error ? (
+        <EmptyState
+          icon={Trophy}
+          title="Leaderboard couldn't be loaded"
+          description="Check your connection and try again to see the latest rankings."
+          actionText="Try again"
+          onAction={() => setRetryCount((count) => count + 1)}
+        />
+      ) : loading && !rankedData.length ? (
         <Loading text="Loading live rankings..." />
       ) : rankedData.length === 0 ? (
         <EmptyState
