@@ -17,9 +17,8 @@ const Navbar = ({ title, breadcrumbs = [], onToggleSidebar }) => {
     <header className="topbar">
       <div className="topbar-left">
         <button
-          className="btn btn-outline btn-sm"
+          className="btn btn-outline btn-sm mobile-nav-control"
           onClick={onToggleSidebar}
-          style={{ display: window.innerWidth > 768 ? 'none' : 'inline-flex' }}
           aria-label="Toggle navigation menu"
         >
           <Menu size={18} />
