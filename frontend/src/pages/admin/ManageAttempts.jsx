@@ -176,7 +176,7 @@ const ManageAttempts = () => {
         </div>
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} onRetry={() => fetchAttempts()} />
 
       {/* Metrics Row */}
       <div
@@ -259,7 +259,7 @@ const ManageAttempts = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1rem' }}>
           Security event records and per-exam violation thresholds. Camera frames are not stored.
         </p>
-        <ErrorMessage message={securityError} />
+        <ErrorMessage message={securityError} onRetry={fetchSecurityMonitoring} />
 
         <div
           style={{

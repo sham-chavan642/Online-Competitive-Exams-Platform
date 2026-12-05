@@ -1,7 +1,7 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 
-const ErrorMessage = ({ message }) => {
+const ErrorMessage = ({ message, onRetry }) => {
   if (!message) return null;
 
   return (
@@ -23,6 +23,17 @@ const ErrorMessage = ({ message }) => {
     >
       <AlertCircle size={18} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1 }}>{message}</span>
+      {onRetry && (
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={onRetry}
+          style={{ color: 'inherit', border: '1px solid currentColor' }}
+        >
+          <RotateCcw size={14} />
+          Retry
+        </button>
+      )}
     </div>
   );
 };

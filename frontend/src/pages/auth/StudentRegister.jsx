@@ -21,6 +21,7 @@ const StudentRegister = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const passwordsMatch = Boolean(formData.confirmPassword) && formData.password === formData.confirmPassword;
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -228,8 +229,25 @@ const StudentRegister = () => {
                 onChange={handleChange}
                 placeholder="Repeat password"
                 autoComplete="new-password"
+                aria-describedby="password-match-status"
                 required
               />
+              {formData.confirmPassword && (
+                <small
+                  id="password-match-status"
+                  role="status"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.25rem',
+                    marginTop: '0.375rem',
+                    color: passwordsMatch ? 'var(--status-success)' : 'var(--status-error)',
+                  }}
+                >
+                  {passwordsMatch && <CheckCircle2 size={14} />}
+                  {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+                </small>
+              )}
             </div>
           </div>
 

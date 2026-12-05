@@ -27,12 +27,13 @@ const ExamDetails = () => {
   const [cameraConsent, setCameraConsent] = useState(false);
   const [candidateName, setCandidateName] = useState('');
   const [candidatePrn, setCandidatePrn] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (id) {
-      getExamById(id);
+      getExamById(id).catch(() => {});
     }
-  }, [id, getExamById]);
+  }, [id, getExamById, retryCount]);
 
   const handleStartExam = async () => {
     let stream;
@@ -101,7 +102,7 @@ const ExamDetails = () => {
         {loading && !exam ? (
           <Loading text="Loading exam specifications..." />
         ) : exam ? (
-          <div className="card" style={{ padding: '2.5rem 2rem' }}>
+          <div className="card exam-details-card" style={{ padding: '2.5rem 2rem' }}>
             {/* Header info */}
             <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1.75rem', marginBottom: '1.75rem' }}>
               <div className="flex justify-between items-center mb-3">
@@ -125,9 +126,9 @@ const ExamDetails = () => {
 
             {/* Key Test Specs Bar */}
             <div
+              className="exam-specs-grid"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
                 gap: '1rem',
                 padding: '1.25rem',
                 backgroundColor: 'var(--surface-muted)',
@@ -284,7 +285,7 @@ const ExamDetails = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end items-center gap-3">
+            <div className="flex justify-end items-center gap-3 exam-details-actions">
               <button
                 type="button"
                 className="btn btn-outline"
@@ -317,7 +318,14 @@ const ExamDetails = () => {
           </div>
         ) : (
           <div className="card text-center" style={{ padding: '3rem' }}>
-            <p>Exam details could not be retrieved.</p>
+            <p style={{ marginBottom: '1rem' }}>
+              {displayError ? 'Exam details could not be loaded. Check your connection and try again.' : 'Exam details could not be found.'}
+            </p>
+            {displayError && (
+              <button className="btn btn-primary" onClick={() => setRetryCount((count) => count + 1)}>
+                Try again
+              </button>
+            )}
           </div>
         )}
       </div>

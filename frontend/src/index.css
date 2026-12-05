@@ -606,6 +606,10 @@ textarea.form-control {
   gap: 1rem;
 }
 
+.mobile-nav-control {
+  display: none;
+}
+
 .topbar-breadcrumbs {
   display: flex;
   align-items: center;
@@ -729,6 +733,10 @@ textarea.form-control {
 .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.exam-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
 /* Filter & Search Bar */
 .filter-bar {
@@ -1081,6 +1089,10 @@ textarea.form-control {
 }
 
 @media (max-width: 768px) {
+  .mobile-nav-control {
+    display: inline-flex;
+  }
+
   .grid-cols-4, .grid-cols-3, .grid-cols-2 {
     grid-template-columns: 1fr;
   }
@@ -1104,6 +1116,18 @@ textarea.form-control {
 
   .page-content {
     padding: 1.25rem 1rem;
+  }
+
+  .exam-details-card {
+    padding: 1.5rem 1rem !important;
+  }
+
+  .exam-specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exam-details-actions {
+    flex-wrap: wrap;
   }
 
   .exam-taking-header {

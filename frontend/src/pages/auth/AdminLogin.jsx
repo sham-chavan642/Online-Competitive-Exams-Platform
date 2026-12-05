@@ -36,7 +36,13 @@ const AdminLogin = () => {
       login({ ...response.user, role: 'ADMIN' }, response.token);
       navigate('/admin/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid administrator email or password.');
+      if (err.code === 'ECONNABORTED') {
+        setError('The server took too long to respond. Check that the backend is running, then try again.');
+      } else if (!err.response && err.message === 'Network Error') {
+        setError('Could not reach the server. Check that the backend is running and try again.');
+      } else {
+        setError(err.response?.data?.message || 'Invalid administrator email or password.');
+      }
     } finally {
       setIsLoading(false);
     }

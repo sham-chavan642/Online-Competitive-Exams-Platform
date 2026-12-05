@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trophy, FileText, CheckCircle2 } from 'lucide-react';
 import useResults from '../../hooks/useResults';
@@ -11,12 +11,13 @@ const ResultPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { getResultById, result, loading, error } = useResults();
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (id) {
-      getResultById(id);
+      getResultById(id).catch(() => {});
     }
-  }, [id, getResultById]);
+  }, [id, getResultById, retryCount]);
 
   // Handle formatted response (either direct object or { result: ... } or { data: ... })
   const resultData = result?.result || result?.data || result;
@@ -72,6 +73,17 @@ const ResultPage = () => {
                 : undefined
             }
           />
+        ) : error ? (
+          <div className="card text-center" style={{ padding: '3rem 2rem' }}>
+            <FileText size={48} style={{ color: 'var(--text-muted)', margin: '0 auto 1rem' }} />
+            <h3 style={{ marginBottom: '0.5rem' }}>Scorecard couldn't be loaded</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+              Check your connection and try loading this scorecard again.
+            </p>
+            <button className="btn btn-primary" onClick={() => setRetryCount((count) => count + 1)}>
+              Try again
+            </button>
+          </div>
         ) : (
           <div className="card text-center" style={{ padding: '3rem 2rem' }}>
             <FileText size={48} style={{ color: 'var(--text-muted)', margin: '0 auto 1rem' }} />

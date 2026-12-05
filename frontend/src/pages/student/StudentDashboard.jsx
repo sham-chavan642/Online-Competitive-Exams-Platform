@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import useStudent from '../../hooks/useStudent';
@@ -25,11 +25,14 @@ const StudentDashboard = () => {
   const { getAvailableExams, availableExams, loading: examsLoading, error: examsError } = useStudent();
   const { getMyResults, myResults, loading: resultsLoading, error: resultsError } = useResults();
   const navigate = useNavigate();
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    getAvailableExams();
-    getMyResults();
-  }, [getAvailableExams, getMyResults]);
+    getAvailableExams().catch(() => {});
+    getMyResults().catch(() => {});
+  }, [getAvailableExams, getMyResults, retryCount]);
+
+  const retryDashboard = () => setRetryCount((count) => count + 1);
 
   const loading = examsLoading || resultsLoading;
   const error = examsError || resultsError;
@@ -61,10 +64,12 @@ const StudentDashboard = () => {
               <span>Candidate Examination Portal</span>
             </div>
             <h2 className="dashboard-welcome-title">
-            Welcome back, {user?.name || 'Candidate'}!
+              Welcome back, {user?.name || 'Candidate'}!
             </h2>
             <p className="dashboard-welcome-description">
-              You have <strong>{examsList.length} active exams</strong> ready for evaluation. Test your knowledge, monitor real-time rankings, and review scorecards.
+              {examsError
+                ? 'Your exam list could not be loaded. Please try again.'
+                : <>You have <strong>{examsList.length} active exams</strong> ready for evaluation. Test your knowledge, monitor real-time rankings, and review scorecards.</>}
             </p>
           </div>
 
@@ -136,7 +141,15 @@ const StudentDashboard = () => {
             )}
           </div>
 
-          {loading && examsList.length === 0 ? (
+          {examsError ? (
+            <EmptyState
+              icon={FileText}
+              title="Exams couldn't be loaded"
+              description="Check your connection and try again."
+              actionText="Try again"
+              onAction={retryDashboard}
+            />
+          ) : loading && examsList.length === 0 ? (
             <Loading text="Loading available examinations..." />
           ) : examsList.length > 0 ? (
             <div className="grid grid-cols-3 gap-4 dashboard-exam-grid">
@@ -183,7 +196,15 @@ const StudentDashboard = () => {
             )}
           </div>
 
-          {resultsList.length > 0 ? (
+          {resultsError ? (
+            <EmptyState
+              icon={Award}
+              title="Results couldn't be loaded"
+              description="Check your connection and try again."
+              actionText="Try again"
+              onAction={retryDashboard}
+            />
+          ) : resultsList.length > 0 ? (
             <div className="table-container">
               <table className="table">
                 <thead>

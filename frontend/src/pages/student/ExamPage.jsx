@@ -308,6 +308,19 @@ const ExamPage = () => {
                 </span>
               </>
             )}
+            {saveStatus === 'error' && (
+              <span className="flex items-center gap-2" role="alert" style={{ color: 'var(--status-error)' }}>
+                Answer not saved
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => handleSelectOption(currentSelectedOption)}
+                  aria-label="Retry saving selected answer"
+                >
+                  Retry
+                </button>
+              </span>
+            )}
           </div>
         </div>
 
