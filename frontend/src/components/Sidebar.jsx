@@ -90,11 +90,11 @@ const Sidebar = ({ isAdmin, isOpen, onClose }) => {
           </div>
 
           <button
+            className="mobile-nav-control"
             onClick={onClose}
             style={{
               color: 'var(--text-secondary)',
               padding: '0.25rem',
-              display: window.innerWidth > 768 ? 'none' : 'flex',
             }}
             aria-label="Close navigation"
           >
