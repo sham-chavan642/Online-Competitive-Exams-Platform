@@ -222,6 +222,8 @@ const StudentDashboard = () => {
                     const isPass = res.result_status === 'PASS' || res.status === 'PASS';
                     const examTitle = res.exam_name || res.exam?.exam_name || 'Competitive Test';
                     const percentage = parseFloat(res.percentage || 0).toFixed(1);
+                    const submittedAt = res.generated_at || res.created_at;
+                    const submittedDate = submittedAt ? new Date(submittedAt) : null;
 
                     return (
                       <tr key={res.result_id || res.id}>
@@ -241,7 +243,9 @@ const StudentDashboard = () => {
                           </span>
                         </td>
                         <td style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-                          {new Date(res.generated_at || res.created_at || Date.now()).toLocaleDateString()}
+                          {submittedDate && !Number.isNaN(submittedDate.getTime())
+                            ? submittedDate.toLocaleDateString()
+                            : 'N/A'}
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <div className="flex justify-end gap-2">
