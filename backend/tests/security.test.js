@@ -35,6 +35,39 @@ describe('Exam security features', () => {
     await pool.end();
   });
 
+  it('rejects invalid total marks when creating or updating exams', async () => {
+    const examResponse = await request(app)
+      .get('/api/exams/4')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const exam = examResponse.body.data;
+    const invalidMarks = [0, -1, 1.5, 'not-a-number'];
+
+    for (const total_marks of invalidMarks) {
+      const examData = {
+        topic_id: exam.topic_id,
+        exam_name: exam.exam_name,
+        description: exam.description,
+        duration: exam.duration,
+        total_marks,
+        start_time: exam.start_time,
+        end_time: exam.end_time,
+      };
+      const updateResponse = await request(app)
+        .put('/api/exams/4')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(examData);
+      expect(updateResponse.statusCode).toBe(400);
+      expect(updateResponse.body.message).toBe('Total marks must be a positive integer');
+
+      const createResponse = await request(app)
+        .post('/api/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(examData);
+      expect(createResponse.statusCode).toBe(400);
+      expect(createResponse.body.message).toBe('Total marks must be a positive integer');
+    }
+  });
+
   it('records events, preserves manual submission/results, and supports configured auto-submit', async () => {
     const examResponse = await request(app)
       .get('/api/exams/4')
