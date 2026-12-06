@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const { randomInt } = require('crypto');
 const evaluationService = require('../services/evaluationService');
+const examTimingService = require('../services/examTimingService');
 
 exports.submitExam = async (req, res, next) => {
     const connection = await pool.getConnection();
@@ -63,19 +64,7 @@ exports.getAttemptById = async (req, res, next) => {
             return res.status(404).json({ success: false, message: 'Exam not found' });
         }
         const exam = exams[0];
-        const remainingTimeQuery = pool.databaseDialect === 'mysql'
-            ? `SELECT GREATEST(0, (? * 60) - TIMESTAMPDIFF(SECOND, started_at, CURRENT_TIMESTAMP)) AS remaining_seconds
-               FROM attempt WHERE attempt_id = ?`
-            : `SELECT MAX(0, (? * 60) - (
-                   CAST(strftime('%s', 'now') AS INTEGER) - CAST(strftime('%s', started_at) AS INTEGER)
-               )) AS remaining_seconds
-               FROM attempt WHERE attempt_id = ?`;
-        const [timerRows] = await pool.query(remainingTimeQuery, [Number(exam.duration), attemptId]);
-        const remainingSeconds = Number(timerRows[0]?.remaining_seconds);
-        if (!Number.isFinite(remainingSeconds)) {
-            throw new Error(`Could not calculate remaining time for attempt ${attemptId}`);
-        }
-        attempt.remaining_seconds = remainingSeconds;
+        attempt.remaining_seconds = await examTimingService.getRemainingSeconds(exam.duration, attemptId);
 
         const [questionRows] = await pool.query('SELECT question_id, exam_id, question_text, question_type, marks FROM question WHERE exam_id = ?', [exam.exam_id]);
         let questionOrder = attempt.question_order;

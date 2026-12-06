@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const examTimingService = require('../services/examTimingService');
 
 exports.submitAnswer = async (req, res, next) => {
     try {
@@ -22,6 +23,15 @@ exports.submitAnswer = async (req, res, next) => {
 
         if (attempt.status !== 'IN_PROGRESS') {
             return res.status(400).json({ success: false, message: 'Cannot answer, attempt is no longer in progress' });
+        }
+
+        const [exams] = await pool.query('SELECT duration FROM exam WHERE exam_id = ?', [attempt.exam_id]);
+        if (exams.length === 0) {
+            return res.status(404).json({ success: false, message: 'Exam not found' });
+        }
+        const remainingSeconds = await examTimingService.getRemainingSeconds(exams[0].duration, attemptId);
+        if (remainingSeconds <= 0) {
+            return res.status(400).json({ success: false, message: 'Exam time has expired' });
         }
 
         // Verify question belongs to exam
