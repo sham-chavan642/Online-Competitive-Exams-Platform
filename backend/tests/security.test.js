@@ -105,6 +105,19 @@ describe('Exam security features', () => {
     const attemptId = startResponse.body.data.attempt_id;
     const question = startResponse.body.data.exam.questions[0];
 
+    const expiredStartedAt = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    await pool.query('UPDATE attempt SET started_at = ? WHERE attempt_id = ?', [expiredStartedAt, attemptId]);
+    const expiredAnswerResponse = await request(app)
+      .post(`/api/student/attempts/${attemptId}/answer`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ questionId: question.question_id, selectedOptionId: question.options[0].option_id });
+    expect(expiredAnswerResponse.statusCode).toBe(400);
+    expect(expiredAnswerResponse.body.message).toBe('Exam time has expired');
+    await pool.query('UPDATE attempt SET started_at = NOW() WHERE attempt_id = ?', [attemptId]);
+
     const attemptResponse = await request(app)
       .get(`/api/student/attempts/${attemptId}`)
       .set('Authorization', `Bearer ${studentToken}`);
