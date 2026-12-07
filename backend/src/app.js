@@ -72,8 +72,7 @@ app.get('/api/health', async (req, res, next) => {
         res.status(500).json({
             success: false,
             message: 'Server is running but database is disconnected',
-            database: 'disconnected',
-            error: error.message
+            database: 'disconnected'
         });
     }
 });
