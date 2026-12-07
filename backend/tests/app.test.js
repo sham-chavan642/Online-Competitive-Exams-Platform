@@ -54,6 +54,15 @@ describe('App Endpoints', () => {
       if (originalSecret === undefined) delete process.env.JWT_SECRET;
       else process.env.JWT_SECRET = originalSecret;
     });
+
+    it.each(['BearerXYZ invalid', 'Bearer invalid extra', 'Basic invalid'])('rejects malformed authorization header: %s', async (authorization) => {
+      const response = await request(app)
+        .get('/api/admin/dashboard')
+        .set('Authorization', authorization);
+
+      expect(response.statusCode).toBe(401);
+      expect(response.body.message).toBe('Unauthorized');
+    });
   });
 
   describe('404 Route', () => {
