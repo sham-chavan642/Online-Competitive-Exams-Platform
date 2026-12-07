@@ -8,8 +8,12 @@ exports.studentRegister = async (req, res, next) => {
         const normalizedName = typeof name === 'string' ? name.trim() : '';
         const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-        if (!normalizedName || !normalizedEmail || !password) {
-            return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
+        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+        const validOptionalFields = (gender == null || (typeof gender === 'string' && gender.length <= 50)) &&
+            (phone == null || (typeof phone === 'string' && phone.length <= 50));
+        if (!normalizedName || normalizedName.length > 255 || normalizedEmail.length > 255 ||
+            !validEmail || typeof password !== 'string' || !validOptionalFields) {
+            return res.status(400).json({ success: false, message: 'Provide valid registration details' });
         }
 
         // Check if email exists

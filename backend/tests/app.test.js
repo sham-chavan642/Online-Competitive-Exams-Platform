@@ -126,6 +126,18 @@ describe('App Endpoints', () => {
     expect(students[0]).toEqual({ name: 'Exam Student', email: email.trim().toLowerCase() });
   });
 
+  it.each([
+    { name: 'x'.repeat(256), email: 'student@example.com', password: 'password123' },
+    { name: 'Student', email: 'not-an-email', password: 'password123' },
+    { name: 'Student', email: 'student@example.com', password: 'password123', phone: 'x'.repeat(51) },
+    { name: 'Student', email: 'student@example.com', password: 'password123', gender: 1 },
+  ])('rejects invalid registration details: %o', async (body) => {
+    const response = await request(app).post('/api/auth/student/register').send(body);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe('Provide valid registration details');
+  });
+
   describe('404 Route', () => {
     it('should return 404 for unknown routes', async () => {
       const res = await request(app).get('/api/unknown-route');
