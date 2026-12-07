@@ -9,7 +9,10 @@ const authMiddleware = (req, res, next) => {
         return res.status(401).json({ success: false, message: "Unauthorized" });
     }
     try {
-        const secret = process.env.JWT_SECRET || 'online-exams-secret-jwt-key-2026';
+        const secret = process.env.JWT_SECRET;
+        if (!secret) {
+            throw new Error('JWT_SECRET is not configured');
+        }
         const decoded = jwt.verify(token, secret);
         req.user = decoded;
         next();
