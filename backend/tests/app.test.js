@@ -115,6 +115,17 @@ describe('App Endpoints', () => {
     expect(response.statusCode).toBe(413);
   });
 
+  it('trims registration names and stores email addresses in lowercase', async () => {
+    const email = `  Student-${Date.now()}@EXAMPLE.COM  `;
+    const response = await request(app)
+      .post('/api/auth/student/register')
+      .send({ name: '  Exam Student  ', email, password: 'password123' });
+
+    expect(response.statusCode).toBe(201);
+    const [students] = await pool.query('SELECT name, email FROM student WHERE email = ?', [email.trim().toLowerCase()]);
+    expect(students[0]).toEqual({ name: 'Exam Student', email: email.trim().toLowerCase() });
+  });
+
   describe('404 Route', () => {
     it('should return 404 for unknown routes', async () => {
       const res = await request(app).get('/api/unknown-route');

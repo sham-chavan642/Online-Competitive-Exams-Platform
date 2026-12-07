@@ -5,13 +5,15 @@ const generateToken = require('../utils/generateToken');
 exports.studentRegister = async (req, res, next) => {
     try {
         const { name, email, password, gender, phone } = req.body || {};
+        const normalizedName = typeof name === 'string' ? name.trim() : '';
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-        if (!name || !email || !password) {
+        if (!normalizedName || !normalizedEmail || !password) {
             return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
         }
 
         // Check if email exists
-        const [existing] = await pool.query('SELECT student_id FROM student WHERE email = ?', [email]);
+        const [existing] = await pool.query('SELECT student_id FROM student WHERE email = ?', [normalizedEmail]);
         if (existing.length > 0) {
             return res.status(409).json({ success: false, message: 'Email already in use' });
         }
@@ -23,7 +25,7 @@ exports.studentRegister = async (req, res, next) => {
         // Insert
         await pool.query(
             'INSERT INTO student (name, email, password, gender, phone) VALUES (?, ?, ?, ?, ?)',
-            [name, email, hashedPassword, gender || null, phone || null]
+            [normalizedName, normalizedEmail, hashedPassword, gender || null, phone || null]
         );
 
         res.status(201).json({ success: true, message: 'Student registered successfully' });
