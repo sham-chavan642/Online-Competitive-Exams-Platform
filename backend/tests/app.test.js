@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const pool = require('../src/config/db');
 const generateToken = require('../src/utils/generateToken');
+const errorMiddleware = require('../src/middleware/errorMiddleware');
 
 describe('App Endpoints', () => {
   // Close database connection after all tests to prevent Jest from hanging
@@ -77,6 +78,23 @@ describe('App Endpoints', () => {
 
       expect(response.statusCode).toBe(401);
       expect(response.body.message).toBe('Unauthorized');
+    });
+  });
+
+  describe('Error handling', () => {
+    it('hides internal error details in production', () => {
+      const originalEnvironment = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+      const logger = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      errorMiddleware(new Error('database credentials leaked'), {}, response, jest.fn());
+
+      expect(response.status).toHaveBeenCalledWith(500);
+      expect(response.json).toHaveBeenCalledWith({ success: false, message: 'Internal Server Error' });
+      logger.mockRestore();
+      if (originalEnvironment === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = originalEnvironment;
     });
   });
 
