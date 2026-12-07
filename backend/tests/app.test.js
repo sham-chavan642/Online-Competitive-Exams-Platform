@@ -1,4 +1,5 @@
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 const pool = require('../src/config/db');
 const generateToken = require('../src/utils/generateToken');
@@ -59,6 +60,20 @@ describe('App Endpoints', () => {
       const response = await request(app)
         .get('/api/admin/dashboard')
         .set('Authorization', authorization);
+
+      expect(response.statusCode).toBe(401);
+      expect(response.body.message).toBe('Unauthorized');
+    });
+
+    it.each([
+      [{ id: 0, role: 'ADMIN' }],
+      [{ id: 1, role: 'UNKNOWN' }],
+      [{ role: 'STUDENT' }],
+    ])('rejects signed tokens with invalid claims: %o', async (claims) => {
+      const token = jwt.sign(claims, process.env.JWT_SECRET);
+      const response = await request(app)
+        .get('/api/admin/dashboard')
+        .set('Authorization', `Bearer ${token}`);
 
       expect(response.statusCode).toBe(401);
       expect(response.body.message).toBe('Unauthorized');
