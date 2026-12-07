@@ -14,6 +14,10 @@ const authMiddleware = (req, res, next) => {
             throw new Error('JWT_SECRET is not configured');
         }
         const decoded = jwt.verify(match[1], secret);
+        if (!Number.isInteger(decoded.id) || decoded.id < 1 ||
+            !['ADMIN', 'STUDENT'].includes(decoded.role)) {
+            throw new Error('JWT claims are invalid');
+        }
         req.user = decoded;
         next();
     } catch (error) {
