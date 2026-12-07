@@ -41,8 +41,8 @@ app.use(cors({
     optionsSuccessStatus: 204
 }));
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '64kb' }));
+app.use(express.urlencoded({ extended: true, limit: '64kb', parameterLimit: 100 }));
 
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));

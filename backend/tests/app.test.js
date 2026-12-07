@@ -107,6 +107,14 @@ describe('App Endpoints', () => {
     });
   });
 
+  it('rejects request bodies larger than the configured limit', async () => {
+    const response = await request(app)
+      .post('/api/auth/student/register')
+      .send({ name: 'x'.repeat(65 * 1024) });
+
+    expect(response.statusCode).toBe(413);
+  });
+
   describe('404 Route', () => {
     it('should return 404 for unknown routes', async () => {
       const res = await request(app).get('/api/unknown-route');
