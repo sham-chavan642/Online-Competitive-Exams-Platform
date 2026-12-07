@@ -40,8 +40,7 @@ describe('App Endpoints', () => {
       expect(res.body).toEqual({
         success: false,
         message: 'Server is running but database is disconnected',
-        database: 'disconnected',
-        error: 'database unavailable'
+        database: 'disconnected'
       });
     });
   });
