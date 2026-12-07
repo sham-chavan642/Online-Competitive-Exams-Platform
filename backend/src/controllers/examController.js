@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const hasValidTotalMarks = (value) => Number.isInteger(Number(value)) && Number(value) > 0;
 
 // MySQL DATETIME does not accept ISO-8601 timezone suffixes such as ".000Z".
 // The frontend sends ISO dates, so normalize them at the API boundary.
@@ -19,8 +20,11 @@ exports.createExam = async (req, res, next) => {
         const shuffleOptions = req.body.shuffle_options ?? true;
         const admin_id = req.user.id;
 
-        if (!topic_id || !exam_name || !duration || !total_marks || !start_time || !end_time) {
+        if (!topic_id || !exam_name || !duration || total_marks === undefined || total_marks === null || total_marks === '' || !start_time || !end_time) {
             return res.status(400).json({ success: false, message: 'All required fields must be provided' });
+        }
+        if (!hasValidTotalMarks(total_marks)) {
+            return res.status(400).json({ success: false, message: 'Total marks must be a positive integer' });
         }
         if (!Number.isInteger(Number(duration)) || Number(duration) < 60) {
             return res.status(400).json({ success: false, message: 'Exam duration must be at least 60 minutes' });
@@ -139,6 +143,9 @@ exports.updateExam = async (req, res, next) => {
 
         if (!Number.isInteger(Number(duration)) || Number(duration) < 60) {
             return res.status(400).json({ success: false, message: 'Exam duration must be at least 60 minutes' });
+        }
+        if (!hasValidTotalMarks(total_marks)) {
+            return res.status(400).json({ success: false, message: 'Total marks must be a positive integer' });
         }
         if (requireCandidateDetails !== undefined && typeof requireCandidateDetails !== 'boolean') {
             return res.status(400).json({ success: false, message: 'require_candidate_details must be a boolean' });

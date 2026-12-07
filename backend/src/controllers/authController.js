@@ -5,13 +5,22 @@ const generateToken = require('../utils/generateToken');
 exports.studentRegister = async (req, res, next) => {
     try {
         const { name, email, password, gender, phone } = req.body || {};
+        const normalizedName = typeof name === 'string' ? name.trim() : '';
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-        if (!name || !email || !password) {
-            return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
+        const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+        const validOptionalFields = (gender == null || (typeof gender === 'string' && gender.length <= 50)) &&
+            (phone == null || (typeof phone === 'string' && phone.length <= 50));
+        if (!normalizedName || normalizedName.length > 255 || normalizedEmail.length > 255 ||
+            !validEmail || typeof password !== 'string' || !validOptionalFields) {
+            return res.status(400).json({ success: false, message: 'Provide valid registration details' });
+        }
+        if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(400).json({ success: false, message: 'Password must be at least 8 characters and no more than 72 bytes' });
         }
 
         // Check if email exists
-        const [existing] = await pool.query('SELECT student_id FROM student WHERE email = ?', [email]);
+        const [existing] = await pool.query('SELECT student_id FROM student WHERE email = ?', [normalizedEmail]);
         if (existing.length > 0) {
             return res.status(409).json({ success: false, message: 'Email already in use' });
         }
@@ -23,7 +32,7 @@ exports.studentRegister = async (req, res, next) => {
         // Insert
         await pool.query(
             'INSERT INTO student (name, email, password, gender, phone) VALUES (?, ?, ?, ?, ?)',
-            [name, email, hashedPassword, gender || null, phone || null]
+            [normalizedName, normalizedEmail, hashedPassword, gender || null, phone || null]
         );
 
         res.status(201).json({ success: true, message: 'Student registered successfully' });

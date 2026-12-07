@@ -35,6 +35,39 @@ describe('Exam security features', () => {
     await pool.end();
   });
 
+  it('rejects invalid total marks when creating or updating exams', async () => {
+    const examResponse = await request(app)
+      .get('/api/exams/4')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const exam = examResponse.body.data;
+    const invalidMarks = [0, -1, 1.5, 'not-a-number'];
+
+    for (const total_marks of invalidMarks) {
+      const examData = {
+        topic_id: exam.topic_id,
+        exam_name: exam.exam_name,
+        description: exam.description,
+        duration: exam.duration,
+        total_marks,
+        start_time: exam.start_time,
+        end_time: exam.end_time,
+      };
+      const updateResponse = await request(app)
+        .put('/api/exams/4')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(examData);
+      expect(updateResponse.statusCode).toBe(400);
+      expect(updateResponse.body.message).toBe('Total marks must be a positive integer');
+
+      const createResponse = await request(app)
+        .post('/api/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(examData);
+      expect(createResponse.statusCode).toBe(400);
+      expect(createResponse.body.message).toBe('Total marks must be a positive integer');
+    }
+  });
+
   it('records events, preserves manual submission/results, and supports configured auto-submit', async () => {
     const examResponse = await request(app)
       .get('/api/exams/4')
@@ -104,6 +137,19 @@ describe('Exam security features', () => {
     expect(startResponse.statusCode).toBe(201);
     const attemptId = startResponse.body.data.attempt_id;
     const question = startResponse.body.data.exam.questions[0];
+
+    const expiredStartedAt = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    await pool.query('UPDATE attempt SET started_at = ? WHERE attempt_id = ?', [expiredStartedAt, attemptId]);
+    const expiredAnswerResponse = await request(app)
+      .post(`/api/student/attempts/${attemptId}/answer`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ questionId: question.question_id, selectedOptionId: question.options[0].option_id });
+    expect(expiredAnswerResponse.statusCode).toBe(400);
+    expect(expiredAnswerResponse.body.message).toBe('Exam time has expired');
+    await pool.query('UPDATE attempt SET started_at = NOW() WHERE attempt_id = ?', [attemptId]);
 
     const attemptResponse = await request(app)
       .get(`/api/student/attempts/${attemptId}`)
