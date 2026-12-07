@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../src/app');
 const pool = require('../src/config/db');
+const generateToken = require('../src/utils/generateToken');
 
 describe('App Endpoints', () => {
   // Close database connection after all tests to prevent Jest from hanging
@@ -40,6 +41,18 @@ describe('App Endpoints', () => {
         database: 'disconnected',
         error: 'database unavailable'
       });
+    });
+  });
+
+  describe('JWT configuration', () => {
+    it('does not issue tokens when JWT_SECRET is missing', () => {
+      const originalSecret = process.env.JWT_SECRET;
+      delete process.env.JWT_SECRET;
+
+      expect(() => generateToken(1, 'STUDENT')).toThrow('JWT_SECRET must be configured');
+
+      if (originalSecret === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = originalSecret;
     });
   });
 
