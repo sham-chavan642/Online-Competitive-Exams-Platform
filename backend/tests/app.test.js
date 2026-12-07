@@ -95,6 +95,16 @@ describe('App Endpoints', () => {
       if (originalEnvironment === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = originalEnvironment;
     });
+
+    it('preserves standard framework HTTP statuses', () => {
+      const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+      const logger = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      errorMiddleware(Object.assign(new Error('Payload too large'), { status: 413 }), {}, response, jest.fn());
+
+      expect(response.status).toHaveBeenCalledWith(413);
+      logger.mockRestore();
+    });
   });
 
   describe('404 Route', () => {
