@@ -19,6 +19,7 @@ const ExamPage = () => {
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   
   const [attemptDetails, setAttemptDetails] = useState(null);
+  const [initialSeconds, setInitialSeconds] = useState(3600);
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
@@ -31,7 +32,14 @@ const ExamPage = () => {
         const response = await api.get(`/student/attempts/${attemptId}`);
         const data = response.data;
         
-        setAttemptDetails(data.attempt || data);
+        const attempt = data.attempt || data;
+        setAttemptDetails(attempt);
+        const duration = attempt.exam?.duration || attempt.duration || 60;
+        const startedAt = new Date(attempt.start_time || attempt.started_at).getTime();
+        const elapsed = Number.isFinite(startedAt)
+          ? Math.floor((Date.now() - startedAt) / 1000)
+          : 0;
+        setInitialSeconds(Math.max(0, duration * 60 - elapsed));
         setQuestions(data.questions || []);
         
         // Restore answered state if any
@@ -129,18 +137,6 @@ const ExamPage = () => {
   const qId = currentQuestion.id || currentQuestion.question_id;
   const answeredCount = answeredMap.filter(Boolean).length;
   
-  // Calculate remaining time
-  // Assuming backend returns start_time and duration.
-  // Using duration for simplicity if specific time_left isn't provided.
-  let initialSeconds = 3600; // fallback
-  if (attemptDetails) {
-     const duration = attemptDetails.exam?.duration || attemptDetails.duration || 60;
-     const startedAt = new Date(attemptDetails.start_time || attemptDetails.started_at).getTime();
-     const now = new Date().getTime();
-     const elapsed = Math.floor((now - startedAt) / 1000);
-     initialSeconds = Math.max(0, (duration * 60) - elapsed);
-  }
-
   return (
     <div className="exam-layout">
       <header className="exam-header">
