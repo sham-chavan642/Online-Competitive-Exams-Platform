@@ -15,6 +15,9 @@ exports.studentRegister = async (req, res, next) => {
             !validEmail || typeof password !== 'string' || !validOptionalFields) {
             return res.status(400).json({ success: false, message: 'Provide valid registration details' });
         }
+        if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(400).json({ success: false, message: 'Password must be at least 8 characters and no more than 72 bytes' });
+        }
 
         // Check if email exists
         const [existing] = await pool.query('SELECT student_id FROM student WHERE email = ?', [normalizedEmail]);
