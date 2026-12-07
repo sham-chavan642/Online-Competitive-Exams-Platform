@@ -138,6 +138,15 @@ describe('App Endpoints', () => {
     expect(response.body.message).toBe('Provide valid registration details');
   });
 
+  it.each(['short', 'x'.repeat(73), '😀'.repeat(19)])('rejects passwords outside bcrypt limits', async (password) => {
+    const response = await request(app)
+      .post('/api/auth/student/register')
+      .send({ name: 'Student', email: 'student@example.com', password });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe('Password must be at least 8 characters and no more than 72 bytes');
+  });
+
   describe('404 Route', () => {
     it('should return 404 for unknown routes', async () => {
       const res = await request(app).get('/api/unknown-route');
