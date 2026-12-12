@@ -4,6 +4,8 @@ import { takePreparedCameraStream } from '../utils/examCamera';
 
 const FACE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const OBJECT_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
 
 const EVENT_LABELS = {
   tab_hidden: 'Leaving the exam tab is recorded.',
@@ -16,6 +18,13 @@ const EVENT_LABELS = {
   camera_disconnected: 'The camera disconnected.',
   face_missing: 'No face is visible in the camera.',
   multiple_faces: 'More than one face is visible in the camera.',
+  microphone_permission_denied: 'Microphone permission is unavailable.',
+  microphone_disconnected: 'The microphone disconnected.',
+  audio_activity: 'Unexpected sustained audio activity was detected.',
+  phone_detected: 'A phone or mobile device was detected.',
+  suspicious_object: 'A possible prohibited object was detected.',
+  shortcut_attempt: 'A blocked keyboard or system shortcut was attempted.',
+  window_blur: 'The exam window lost focus.',
 };
 
 const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
@@ -24,6 +33,8 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
   const onAutoSubmitRef = useRef(onAutoSubmit);
   const eventTimesRef = useRef({});
   const [cameraStatus, setCameraStatus] = useState('Starting camera...');
+  const [microphoneStatus, setMicrophoneStatus] = useState('Starting microphone...');
+  const [objectStatus, setObjectStatus] = useState('Object detection is starting...');
   const [faceStatus, setFaceStatus] = useState('Face detection is starting...');
   const [settings, setSettings] = useState({ violation_limit: 3, auto_submit: 0 });
   const [violationCount, setViolationCount] = useState(0);
@@ -66,7 +77,12 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
     let cancelled = false;
     let stream;
     let detector;
+    let objectDetector;
     let detectionTimer;
+    let objectDetectionTimer;
+    let audioTimer;
+    let audioContext;
+    let audioAnalyser;
     const videoElement = videoRef.current;
     let hasEnteredFullscreen = Boolean(document.fullscreenElement);
     let lastFaceEvent = '';
@@ -95,8 +111,14 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
       }
     };
 
+    const onWindowBlur = () => {
+      setWarning('The exam window lost focus. This violation has been recorded.');
+      void recordEvent('window_blur');
+    };
+
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('blur', onWindowBlur);
 
     const initialize = async () => {
       try {
@@ -116,14 +138,34 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
 
         stream = preparedStream || await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user' },
-          audio: false,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
         });
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
         const videoTrack = stream.getVideoTracks()[0];
+        const audioTrack = stream.getAudioTracks()[0];
         if (!videoTrack) throw new Error('No camera video track is available.');
+        if (!audioTrack) {
+          setMicrophoneStatus('Microphone unavailable');
+          void recordEvent('microphone_permission_denied', 'No microphone audio track is available');
+        } else {
+          setMicrophoneStatus('Microphone active');
+          audioTrack.onended = () => {
+            setMicrophoneStatus('Microphone disconnected');
+            void recordEvent('microphone_disconnected');
+          };
+          audioTrack.onmute = () => {
+            setMicrophoneStatus('Microphone temporarily unavailable');
+            void recordEvent('microphone_disconnected', 'Microphone track was muted');
+          };
+          audioTrack.onunmute = () => setMicrophoneStatus('Microphone active');
+        }
         videoTrack.onended = () => {
           setCameraStatus('Camera disconnected');
           void recordEvent('camera_disconnected');
@@ -141,9 +183,41 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
         void examSecurityApi.recordEvent(attemptId, 'camera_started')
           .catch((error) => setSecurityError(error.response?.data?.message || error.message || 'Could not save camera status.'));
 
+        if (audioTrack) {
+          try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioContext = new AudioContextClass();
+              const source = audioContext.createMediaStreamSource(stream);
+              audioAnalyser = audioContext.createAnalyser();
+              audioAnalyser.fftSize = 2048;
+              source.connect(audioAnalyser);
+              const samples = new Uint8Array(audioAnalyser.fftSize);
+              let sustainedAudioFrames = 0;
+              audioTimer = window.setInterval(() => {
+                audioAnalyser.getByteTimeDomainData(samples);
+                let sumSquares = 0;
+                for (let index = 0; index < samples.length; index += 1) {
+                  const normalized = (samples[index] - 128) / 128;
+                  sumSquares += normalized * normalized;
+                }
+                const rms = Math.sqrt(sumSquares / samples.length);
+                if (rms > 0.035) sustainedAudioFrames += 1;
+                else sustainedAudioFrames = 0;
+                if (sustainedAudioFrames === 3) {
+                  void recordEvent('audio_activity', 'Sustained audio activity detected');
+                }
+              }, 500);
+            }
+          } catch (error) {
+            setMicrophoneStatus('Microphone analysis unavailable');
+            void recordEvent('microphone_disconnected', error.message);
+          }
+        }
+
         try {
           const [
-            { FaceDetector },
+            { FaceDetector, ObjectDetector },
             { default: visionWasmLoader },
             { default: visionWasmBinary },
           ] = await Promise.all([
@@ -160,19 +234,29 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
             runningMode: 'VIDEO',
             minDetectionConfidence: 0.6,
           });
+          try {
+            objectDetector = await ObjectDetector.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: OBJECT_MODEL_URL },
+              runningMode: 'VIDEO',
+              scoreThreshold: 0.55,
+              maxResults: 5,
+            });
+          } catch (error) {
+            setObjectStatus('Object detection unavailable');
+            void recordEvent('suspicious_object', `Object model unavailable: ${error.message}`);
+          }
         } catch (error) {
           setFaceStatus('Face detection unavailable');
           setSecurityError(error.message || 'Could not load face detection.');
           void recordEvent('face_detection_unavailable', error.message);
-          return;
         }
         if (cancelled) {
           detector.close();
           return;
         }
-        setFaceStatus('Face detection active');
+        if (detector) setFaceStatus('Face detection active');
 
-        detectionTimer = window.setInterval(() => {
+        if (detector) detectionTimer = window.setInterval(() => {
           const video = videoElement;
           if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
               video.currentTime === lastVideoTime || !detector) return;
@@ -201,6 +285,37 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
             setSecurityError(error.message || 'Face detection failed.');
           }
         }, 700);
+
+        if (objectDetector) {
+          setObjectStatus('Object detection active');
+          let lastObjectLabels = '';
+          objectDetectionTimer = window.setInterval(() => {
+            const video = videoElement;
+            if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !objectDetector) return;
+            try {
+              const detections = objectDetector.detectForVideo(video, performance.now()).detections;
+              const labels = detections
+                .map((detection) => detection.categories?.[0]?.categoryName)
+                .filter(Boolean);
+              const phone = labels.find((label) => /phone|mobile|cell/i.test(label));
+              const suspicious = labels.find((label) => /laptop|keyboard|book|tablet|remote/i.test(label));
+              if (phone) {
+                setObjectStatus(`Detected: ${phone}`);
+                if (lastObjectLabels !== phone) void recordEvent('phone_detected', phone);
+                lastObjectLabels = phone;
+              } else if (suspicious) {
+                setObjectStatus(`Detected: ${suspicious}`);
+                if (lastObjectLabels !== suspicious) void recordEvent('suspicious_object', suspicious);
+                lastObjectLabels = suspicious;
+              } else {
+                setObjectStatus('No suspicious object detected');
+                lastObjectLabels = '';
+              }
+            } catch (error) {
+              setObjectStatus('Object detection unavailable');
+            }
+          }, 1800);
+        }
       } catch (error) {
         if (cancelled) return;
         const denied = error.name === 'NotAllowedError' || error.name === 'SecurityError';
@@ -216,10 +331,15 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
       cancelled = true;
       document.removeEventListener('visibilitychange', onVisibilityChange);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('blur', onWindowBlur);
       if (detectionTimer) window.clearInterval(detectionTimer);
+      if (objectDetectionTimer) window.clearInterval(objectDetectionTimer);
+      if (audioTimer) window.clearInterval(audioTimer);
+      if (audioContext && audioContext.state !== 'closed') void audioContext.close();
       if (detector) detector.close();
+      if (objectDetector) objectDetector.close();
       if (stream) {
-        stream.getVideoTracks().forEach((track) => {
+        stream.getTracks().forEach((track) => {
           track.onended = null;
           track.onmute = null;
           track.onunmute = null;
@@ -249,6 +369,8 @@ const useExamSecurity = ({ attemptId, active, onAutoSubmit }) => {
   return {
     videoRef,
     cameraStatus,
+    microphoneStatus,
+    objectStatus,
     faceStatus,
     violationCount,
     violationLimit: settings.violation_limit,
