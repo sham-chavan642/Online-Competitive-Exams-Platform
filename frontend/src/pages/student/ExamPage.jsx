@@ -115,17 +115,21 @@ const ExamPage = () => {
 
   useEffect(() => {
     const handleShortcut = (event) => {
-      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      const functionKey = /^f([1-9]|1[0-2])$/.test(key);
+      const systemShortcut = event.ctrlKey || event.metaKey || event.altKey;
+      const forbiddenKey = functionKey || event.key === 'PrintScreen' || event.key === 'Escape';
+      if (!systemShortcut && !forbiddenKey) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
       const eventType = {
         c: 'copy_attempt',
         x: 'cut_attempt',
         v: 'paste_attempt',
-      }[event.key.toLowerCase()];
-      if (!eventType) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      void recordSecurityEvent(eventType);
+      }[key];
+      void recordSecurityEvent(eventType || 'shortcut_attempt', eventType ? undefined : `${event.ctrlKey ? 'Ctrl+' : ''}${event.metaKey ? 'Meta+' : ''}${event.altKey ? 'Alt+' : ''}${event.key}`);
     };
 
     const blockClipboard = (event) => {
@@ -139,15 +143,27 @@ const ExamPage = () => {
       void recordSecurityEvent(eventType);
     };
 
+    const blockInteraction = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void recordSecurityEvent('shortcut_attempt', `${event.type} interaction blocked`);
+    };
+
     document.addEventListener('keydown', handleShortcut, true);
     document.addEventListener('copy', blockClipboard, true);
     document.addEventListener('cut', blockClipboard, true);
     document.addEventListener('paste', blockClipboard, true);
+    document.addEventListener('contextmenu', blockInteraction, true);
+    document.addEventListener('selectstart', blockInteraction, true);
+    document.addEventListener('dragstart', blockInteraction, true);
     return () => {
       document.removeEventListener('keydown', handleShortcut, true);
       document.removeEventListener('copy', blockClipboard, true);
       document.removeEventListener('cut', blockClipboard, true);
       document.removeEventListener('paste', blockClipboard, true);
+      document.removeEventListener('contextmenu', blockInteraction, true);
+      document.removeEventListener('selectstart', blockInteraction, true);
+      document.removeEventListener('dragstart', blockInteraction, true);
     };
   }, [recordSecurityEvent]);
 
@@ -365,7 +381,9 @@ const ExamPage = () => {
             Camera: {security.cameraStatus}
           </div>
           <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            {security.faceStatus} · Violations: {security.violationCount}/{security.violationLimit}
+            {security.faceStatus} · {security.microphoneStatus} · {security.objectStatus}
+            <br />
+            Violations: {security.violationCount}/{security.violationLimit}
             {security.autoSubmitEnabled ? ' · Auto-submit enabled' : ''}
           </div>
           {(security.warning || security.securityError) && (
@@ -410,6 +428,7 @@ const ExamPage = () => {
       <main
         ref={examRootRef}
         className="exam-taking-content"
+        style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
         style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
         onCopy={(event) => {
           event.preventDefault();
