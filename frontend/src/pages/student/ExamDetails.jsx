@@ -44,15 +44,35 @@ const ExamDetails = () => {
         throw new Error('Please enter your name and PRN before starting the exam.');
       }
       if (!cameraConsent) {
-        throw new Error('Please review and accept the camera monitoring notice before starting.');
+        throw new Error('Please review and accept the camera and microphone monitoring notice before starting.');
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Camera access is not available in this browser or connection.');
+        throw new Error('Camera and microphone access is not available in this browser or connection.');
       }
-      stream = await navigator.mediaDevices.getUserMedia({
+      const cameraStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user' },
         audio: false,
       });
+
+      let microphoneStream;
+      try {
+        microphoneStream = await navigator.mediaDevices.getUserMedia({
+          video: false,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        });
+      } catch (microphoneError) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        throw new Error('Microphone permission is required. Please allow microphone access and try again.');
+      }
+
+      stream = new MediaStream([
+        ...cameraStream.getVideoTracks(),
+        ...microphoneStream.getAudioTracks(),
+      ]);
       storePreparedCameraStream(stream);
       const res = await startExam(id, {
         candidate_name: candidateName.trim(),
@@ -277,9 +297,9 @@ const ExamDetails = () => {
                   style={{ marginTop: '0.2rem' }}
                 />
                 <span>
-                  I consent to camera monitoring during this exam. The live preview and face detection stay in this browser;
-                  no camera images or audio are uploaded or stored. Security event types and timestamps are recorded for
-                  exam review along with brief technical status details. Browser controls cannot completely prevent cheating.
+                  I consent to separate camera and microphone permissions, face, object and audio monitoring during this
+                  exam. Live media stays in this browser; no camera images or recordings are uploaded or stored. Security
+                  event types and timestamps are recorded for exam review. Browser controls cannot completely prevent cheating.
                 </span>
               </label>
             </div>
@@ -309,7 +329,7 @@ const ExamDetails = () => {
                   <span>Initializing Attempt Session...</span>
                 ) : (
                   <>
-                    <span>Enable Camera & Start Exam</span>
+                    <span>Allow Camera, Then Microphone & Start</span>
                     <ArrowRight size={18} />
                   </>
                 )}
