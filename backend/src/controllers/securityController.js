@@ -14,7 +14,14 @@ const SECURITY_EVENTS = new Set([
     'camera_disconnected',
     'face_detection_unavailable',
     'face_missing',
-    'multiple_faces'
+    'multiple_faces',
+    'microphone_permission_denied',
+    'microphone_disconnected',
+    'audio_activity',
+    'phone_detected',
+    'suspicious_object',
+    'shortcut_attempt',
+    'window_blur'
 ]);
 
 const DEFAULT_SETTINGS = { violation_limit: 3, auto_submit: 0 };
