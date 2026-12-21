@@ -1,7 +1,4 @@
-const pool = require('../config/db');
-
 exports.evaluateAttempt = async (attemptId, connection) => {
-    // We assume connection is a transaction-enabled connection
     const [attempts] = await connection.query('SELECT * FROM attempt WHERE attempt_id = ?', [attemptId]);
     const attempt = attempts[0];
     
@@ -10,24 +7,26 @@ exports.evaluateAttempt = async (attemptId, connection) => {
     const [examDetails] = await connection.query('SELECT total_marks FROM exam WHERE exam_id = ?', [attempt.exam_id]);
     const totalMarks = examDetails[0].total_marks;
 
-    // Fetch all questions and their correct options
-    const [questions] = await connection.query('SELECT * FROM question WHERE exam_id = ?', [attempt.exam_id]);
-    
-    // Fetch all student's answers
-    const [answers] = await connection.query('SELECT * FROM answer WHERE attempt_id = ?', [attemptId]);
-    
+    const [questions] = await connection.query(`
+        SELECT q.question_id, q.marks, a.option_id AS answered_option_id,
+            (
+                SELECT qo.option_id
+                FROM question_option qo
+                WHERE qo.question_id = q.question_id AND qo.is_correct = 1
+                LIMIT 1
+            ) AS correct_option_id
+        FROM question q
+        LEFT JOIN answer a ON a.question_id = q.question_id AND a.attempt_id = ?
+        WHERE q.exam_id = ?
+    `, [attemptId, attempt.exam_id]);
+
     let score = 0;
-
-    for (let question of questions) {
-        const [correctOptions] = await connection.query('SELECT option_id FROM question_option WHERE question_id = ? AND is_correct = 1', [question.question_id]);
-        if (correctOptions.length === 0) continue; // No correct option defined?
-        
-        const correctOptionId = correctOptions[0].option_id;
-
-        const studentAnswer = answers.find(a => a.question_id === question.question_id);
-        
-        if (studentAnswer && studentAnswer.option_id === correctOptionId) {
-            score += question.marks;
+    for (const question of questions) {
+        if (
+            question.correct_option_id != null &&
+            question.answered_option_id === question.correct_option_id
+        ) {
+            score += Number(question.marks);
         }
     }
 
