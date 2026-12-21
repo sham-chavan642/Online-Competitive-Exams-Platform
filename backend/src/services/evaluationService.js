@@ -5,23 +5,14 @@ exports.evaluateAttempt = async (attemptId, connection) => {
     if (!attempt) throw new Error('Attempt not found');
     
     const [examDetails] = await connection.query('SELECT total_marks FROM exam WHERE exam_id = ?', [attempt.exam_id]);
-    const exam = examDetails[0];
-    if (!exam) throw new Error('Exam not found');
-    const totalMarks = Number(exam.total_marks);
+    const totalMarks = examDetails[0].total_marks;
 
-    const [questions] = await connection.query(`
-        SELECT q.question_id, q.marks, a.option_id AS answered_option_id,
-            (
-                SELECT qo.option_id
-                FROM question_option qo
-                WHERE qo.question_id = q.question_id AND qo.is_correct = 1
-                LIMIT 1
-            ) AS correct_option_id
-        FROM question q
-        LEFT JOIN answer a ON a.question_id = q.question_id AND a.attempt_id = ?
-        WHERE q.exam_id = ?
-    `, [attemptId, attempt.exam_id]);
-
+    // Fetch all questions and their correct options
+    const [questions] = await connection.query('SELECT * FROM question WHERE exam_id = ?', [attempt.exam_id]);
+    
+    // Fetch all student's answers
+    const [answers] = await connection.query('SELECT * FROM answer WHERE attempt_id = ?', [attemptId]);
+    
     let score = 0;
     for (const question of questions) {
         if (
