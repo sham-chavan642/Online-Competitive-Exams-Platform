@@ -5,7 +5,9 @@ exports.evaluateAttempt = async (attemptId, connection) => {
     if (!attempt) throw new Error('Attempt not found');
     
     const [examDetails] = await connection.query('SELECT total_marks FROM exam WHERE exam_id = ?', [attempt.exam_id]);
-    const totalMarks = examDetails[0].total_marks;
+    const exam = examDetails[0];
+    if (!exam) throw new Error('Exam not found');
+    const totalMarks = Number(exam.total_marks);
 
     const [questions] = await connection.query(`
         SELECT q.question_id, q.marks, a.option_id AS answered_option_id,
@@ -30,7 +32,7 @@ exports.evaluateAttempt = async (attemptId, connection) => {
         }
     }
 
-    const percentage = (score / totalMarks) * 100;
+    const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
 
     return {
         score,
