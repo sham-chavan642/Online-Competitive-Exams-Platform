@@ -5,7 +5,9 @@ exports.evaluateAttempt = async (attemptId, connection) => {
     if (!attempt) throw new Error('Attempt not found');
     
     const [examDetails] = await connection.query('SELECT total_marks FROM exam WHERE exam_id = ?', [attempt.exam_id]);
-    const totalMarks = examDetails[0].total_marks;
+    const exam = examDetails[0];
+    if (!exam) throw new Error('Exam not found');
+    const totalMarks = Number(exam.total_marks);
 
     // Fetch all questions and their correct options
     const [questions] = await connection.query('SELECT * FROM question WHERE exam_id = ?', [attempt.exam_id]);
